@@ -8,6 +8,25 @@ python3 - <<'PY'
 import base64, os, struct, sys
 d = "Assets.xcassets/AppIcon.appiconset"
 png = os.path.join(d, "AppIcon-1024.png")
+
+# Xcode matches the icon set name case-sensitively. Repos edited on iPhone/Files
+# or case-insensitive systems can end up with e.g. "Appicon.appiconset".
+base = "Assets.xcassets"
+os.makedirs(base, exist_ok=True)
+names = os.listdir(base)
+wrong = [n for n in names if n.lower() == "appicon.appiconset" and n != "AppIcon.appiconset"]
+for n in wrong:
+    src = os.path.join(base, n)
+    if "AppIcon.appiconset" in names:      # exact-case folder already exists
+        import shutil
+        shutil.rmtree(src)
+        print("Removed duplicate wrongly-cased folder:", n)
+    else:                                   # two-step rename (works on case-insensitive disks)
+        tmp = os.path.join(base, "_appicon_rename_tmp")
+        os.rename(src, tmp)
+        os.rename(tmp, os.path.join(base, "AppIcon.appiconset"))
+        names = os.listdir(base)
+        print("Renamed", n, "-> AppIcon.appiconset")
 os.makedirs(d, exist_ok=True)
 
 def valid(path):
