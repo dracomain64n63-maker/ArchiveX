@@ -3,6 +3,7 @@
 # Run from the repository root. Rewrites Contents.json and restores the 1024x1024
 # PNG from scripts/AppIcon-1024.png.b64 if the PNG is missing or invalid.
 set -euo pipefail
+cd "$(dirname "$0")/.."
 python3 - <<'PY'
 import base64, os, struct, sys
 d = "Assets.xcassets/AppIcon.appiconset"
@@ -45,3 +46,25 @@ open(os.path.join(d, "Contents.json"), "w").write('''{
 ''')
 print("App icon set OK:", sorted(os.listdir(d)))
 PY
+
+echo "--- Assets.xcassets contents ---"
+ls -la Assets.xcassets Assets.xcassets/AppIcon.appiconset
+
+# On macOS runners, compile the catalog exactly as Xcode will, so any problem is
+# reported here with the real actool message instead of later in the test step.
+if command -v xcrun >/dev/null 2>&1 && xcrun --find actool >/dev/null 2>&1; then
+  tmp="$(mktemp -d)"
+  set +e
+  xcrun actool Assets.xcassets --compile "$tmp" --platform iphoneos \
+    --minimum-deployment-target 17.0 --target-device iphone --target-device ipad \
+    --app-icon AppIcon --output-partial-info-plist "$tmp/partial.plist" \
+    --output-format human-readable-text --notices --warnings --errors >"$tmp/actool.log" 2>&1
+  status=$?
+  set -e
+  cat "$tmp/actool.log"
+  if [ "$status" -ne 0 ] || grep -q "error:" "$tmp/actool.log"; then
+    echo "FAIL: actool could not compile the AppIcon set (see log above)"
+    exit 1
+  fi
+  echo "actool compiled AppIcon successfully"
+fi
