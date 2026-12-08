@@ -2,6 +2,13 @@ import Foundation
 import SwiftUI
 import UIKit
 
+/// Outcome of a background archive operation. A plain `Result<URL, String>` does not
+/// compile because `String` does not conform to `Error`.
+private enum OperationOutcome: Sendable {
+    case success(URL)
+    case failure(String)
+}
+
 @MainActor
 final class FileLibrary: ObservableObject {
     @Published var selectedFiles: [URL] = []
@@ -24,7 +31,7 @@ final class FileLibrary: ObservableObject {
         isBusy = true
 
         Task {
-            let result = await Task.detached(priority: .userInitiated) { () -> Result<URL, String> in
+            let result = await Task.detached(priority: .userInitiated) { () -> OperationOutcome in
                 do {
                     let manager = FileManager.default
                     let documents = try manager.url(
@@ -62,7 +69,7 @@ final class FileLibrary: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         Task {
-            let result = await Task.detached(priority: .userInitiated) { () -> Result<URL, String> in
+            let result = await Task.detached(priority: .userInitiated) { () -> OperationOutcome in
                 do {
                     let manager = FileManager.default
                     let documents = try manager.url(
