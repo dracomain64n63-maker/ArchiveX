@@ -1,0 +1,98 @@
+import SwiftUI
+
+struct ExtractView: View {
+    @EnvironmentObject private var library: FileLibrary
+    @EnvironmentObject private var preferences: AppPreferences
+    @State private var showImporter = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Extract").font(.largeTitle.bold())
+                    Text("Choose an archive. ArchiveX will inspect it and show which actions are actually available.")
+                        .foregroundStyle(.secondary)
+                    Button { showImporter = true } label: {
+                        Label("Choose archive", systemImage: "folder.badge.plus")
+                            .frame(maxWidth: .infinity).padding()
+                    }
+                    .buttonStyle(.borderedProminent)
+
+                    if library.analyzedFiles.isEmpty {
+                        ContentUnavailableView("No file selected", systemImage: "archivebox", description: Text("Import an archive to see its detected format and available operations."))
+                            .padding(.top, 20)
+                    } else {
+                        ForEach(library.analyzedFiles) { file in
+                            AnalyzedFileCard(file: file) {
+                                library.extract(file, hapticsEnabled: preferences.hapticsEnabled)
+                            }
+                        }
+                    }
+                }
+                .padding()
+            }
+            .navigationBarHidden(true)
+        }
+        .archiveFileImporter(isPresented: $showImporter) { library.addImportedFiles($0) }
+        .alert("ArchiveX", isPresented: Binding(
+            get: { library.statusMessage != nil },
+            set: { if !$0 { library.statusMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { library.statusMessage = nil }
+        } message: { Text(library.statusMessage ?? "") }
+    }
+}
+
+struct AnalyzedFileCard: View {
+    @EnvironmentObject private var preferences: AppPreferences
+    let file: AnalyzedFile
+    let extractAction: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Image(systemName: "doc.zipper").font(.title2)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(file.url.lastPathComponent).font(.headline).lineLimit(1)
+                    Text("Detected: \(file.detectedFormat) · \(file.confidence)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            Text(file.summary).font(.subheadline)
+            HStack {
+                CapabilityPill(title: "Extract", status: file.extraction)
+                CapabilityPill(title: "Compress", status: file.compression)
+            }
+            if preferences.showFileDetails {
+                ForEach(file.notes, id: \.self) { note in
+                    Label(note, systemImage: "info.circle")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Button(action: extractAction) {
+                Label(file.extraction == .conditional ? "Try supported extraction" : "Extract files", systemImage: "arrow.down.doc")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled((file.extraction != .available && file.extraction != .conditional) || file.extraction == .inspectOnly)
+        }
+        .padding(preferences.compactLayout ? 12 : 16)
+        .archiveGlass()
+    }
+}
+
+struct CapabilityPill: View {
+    let title: String
+    let status: OperationStatus
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(status.color).frame(width: 7, height: 7)
+            Text("\(title): \(status.rawValue)")
+        }
+        .font(.caption.weight(.medium))
+        .padding(.horizontal, 9).padding(.vertical, 6)
+        .background(status.color.opacity(0.12), in: Capsule())
+    }
+}

@@ -1,0 +1,97 @@
+import SwiftUI
+
+struct SettingsView: View {
+    @EnvironmentObject private var preferences: AppPreferences
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Appearance") {
+                    Picker("Color scheme", selection: Binding(
+                        get: { preferences.appearance },
+                        set: { preferences.appearance = $0 }
+                    )) {
+                        Text("System").tag("system")
+                        Text("Light").tag("light")
+                        Text("Dark").tag("dark")
+                    }
+                    Toggle("Liquid Glass surfaces", isOn: $preferences.glassEnabled)
+                    Toggle("Compact layout", isOn: $preferences.compactLayout)
+                }
+
+                Section("Interface color") {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 76))], spacing: 12) {
+                        ForEach(AccentPreset.allCases) { preset in
+                            Button {
+                                preferences.setPreset(preset)
+                            } label: {
+                                VStack(spacing: 6) {
+                                    Circle().fill(Color(red: preset.red, green: preset.green, blue: preset.blue))
+                                        .frame(width: 30, height: 30)
+                                    Text(preset.title).font(.caption)
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    rgbSlider("Red", value: preferences.redValue, channel: 0)
+                    rgbSlider("Green", value: preferences.greenValue, channel: 1)
+                    rgbSlider("Blue", value: preferences.blueValue, channel: 2)
+                    HStack {
+                        Text("Custom accent")
+                        Spacer()
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(preferences.accentColor)
+                            .frame(width: 46, height: 28)
+                    }
+                }
+
+                Section("Behavior") {
+                    Toggle("Haptic feedback", isOn: $preferences.hapticsEnabled)
+                    Toggle("Show detailed file analysis", isOn: $preferences.showFileDetails)
+                }
+
+                Section("Offline & Privacy") {
+                    Label("Works fully offline, including in Airplane Mode.", systemImage: "airplane")
+                    Label("No account, login, server or subscription check.", systemImage: "person.crop.circle.badge.xmark")
+                    Label("Extraction engines are bundled inside the app. Nothing is downloaded.", systemImage: "shippingbox")
+                    Label("File contents, filenames and passwords never leave this iPhone. No analytics or telemetry.", systemImage: "lock.shield")
+                    Label("Imported files are copied into ArchiveX's private on-device storage.", systemImage: "iphone")
+                    Text("No ArchiveX feature requires an internet connection.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+
+                Section {
+                    Button("Reset all settings", role: .destructive) {
+                        preferences.reset()
+                    }
+                }
+            }
+            .navigationTitle("Settings")
+        }
+    }
+
+    @ViewBuilder
+    private func rgbSlider(_ title: String, value: Double, channel: Int) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(Int(value * 255))").monospacedDigit().foregroundStyle(.secondary)
+            }
+            Slider(value: Binding(
+                get: { value },
+                set: { newValue in
+                    var r = preferences.redValue
+                    var g = preferences.greenValue
+                    var b = preferences.blueValue
+                    if channel == 0 { r = newValue }
+                    if channel == 1 { g = newValue }
+                    if channel == 2 { b = newValue }
+                    preferences.setRGB(red: r, green: g, blue: b)
+                }
+            ), in: 0...1)
+        }
+    }
+}
