@@ -1,0 +1,11 @@
+ArchiveX GitHub Actions workflow setup
+
+1. In the GitHub repository, create the folder `.github`.
+2. Inside it, create `workflows`.
+3. Put `build.yml` inside `workflows`.
+4. The final repository path must be exactly `.github/workflows/build.yml`.
+5. Open Actions and run “ArchiveX iOS Build”.
+
+The source ZIP stores this file at `github/workflows/build.yml` (without the leading dot) so it is visible in the iPhone Files app. GitHub requires the leading dot in the actual repository path.
+
+The workflow resolves ZIPFoundation and LibArchive Swift dependencies, runs the unit tests, builds the iOS app and uploads `ArchiveX-unsigned-IPA` as an artifact.
