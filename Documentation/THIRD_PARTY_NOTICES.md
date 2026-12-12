@@ -13,6 +13,12 @@
 - Wrapper license: BSD 2-Clause.
 - The bundled LibArchive object code retains upstream LibArchive notices. Preserve the package's `LICENSE` and `COPYING.libarchive` notices when redistributing its binary artifact.
 
+## Zstandard (`facebook/zstd`)
+- Repository: https://github.com/facebook/zstd
+- Version requested: 1.5.7 or later within the 1.x compatible range.
+- Purpose: Zstandard compression/decompression for the ZArchive (.zar) reader and writer.
+- License: dual-licensed BSD 3-Clause OR GPLv2 (the project uses the BSD option; retain the upstream BSD notice when redistributing).
+
 ## Apple frameworks
 ArchiveX uses SwiftUI, UniformTypeIdentifiers, Foundation, and Apple document picker/share interfaces.
 

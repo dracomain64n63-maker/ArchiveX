@@ -26,7 +26,7 @@ Status meanings:
 | `.deb` | Conditional | Extracts the outer AR package members; nested data/control archives need separate processing. |
 | `.rpm` | Conditional | RPM container reader is enabled; payload variants require validation. |
 | `.dmg` | Planned | Dedicated disk-image reader not integrated. |
-| `.iso` | Conditional | ISO9660 reader; UDF-only or unusual hybrid images may not work. |
+| `.iso` | Conditional | Standard ISO9660 extraction plus a separate Xbox/Xbox 360 XDVDFS/XISO reader for recognized raw/rebuilt and common XGD/GLOBAL partition layouts. UDF-only or unusual hybrid images may not work. |
 | `.vhdx` | Planned | Virtual disk reader not integrated. |
 | `.qcow2` | Planned | QEMU block-layer reader not integrated. |
 | `.vmdk` | Planned | Virtual disk reader not integrated. |
@@ -40,17 +40,18 @@ Status meanings:
 | `.crx` | Planned | CRX header/signature-aware parser not integrated. |
 | `.tgz` | Available | TAR+gzip extraction. |
 | `.tbz2` | Planned | Bzip2 filter is disabled. |
-| `.rar` | Conditional | Supported RAR4/RAR5 reading; encrypted and unusual variants may fail. |
+| `.rar` | Conditional | Read-only LibArchive RAR4/RAR5 extraction. Password-protected, damaged, split/multi-volume or unsupported variants may fail; RAR creation is not included. |
 | `.bin` | Inspect only | Ambiguous extension; no generic BIN extraction. |
 | `.cue` | Inspect only | Track sheet; companion track files are required and it is not an archive. |
 | `.chd` | Planned | Dedicated CHD engine not integrated. |
 | `.pkg` | Planned | PlayStation generations/protection differ; no general reader integrated. |
 | `.self` | Inspect only | PlayStation executable; no decryption or modification. |
 | `.sprx` | Inspect only | PlayStation module; no decryption or modification. |
-| `.xex` | Inspect only | Xbox executable; no general archive extraction engine. |
+| `.xex` | Inspect only | Standalone XEX files are not extracted. The XEX execution ID inside a supported Xbox disc's `default.xex` can be read for Title ID, Media ID and version. |
 | `.god` | Planned | Specialized Xbox container reader not integrated. |
 | `.nsp` | Planned | Switch package engine not integrated. No keys are included or provided. |
 | `.xci` | Planned | Switch cartridge image engine not integrated. No keys are included or provided. |
+| `.zar` | Available | Native ZArchive reader verifies the SHA-256 footer and extracts the ZAR file tree. |
 | `.xvd` | Planned | Xbox virtual disk reader not integrated. |
 | `.xvc` | Planned | Xbox content container reader not integrated. |
 
@@ -59,6 +60,7 @@ Status meanings:
 | Format | Status | Actual behavior / limitation |
 |---|---|---|
 | `.zip` | Available | ZIPFoundation creates ZIP archives. |
+| `.zar` | Available | Native ZArchive writer creates Unbox/Xenia-style `.zar` files using independently compressed 64 KiB Zstandard blocks and a SHA-256-protected footer. Xbox XISO-to-ZAR creation is available from the Toolbox. |
 | `.7z` | Planned | 7-Zip writer not integrated. |
 | `.tar` | Planned | TAR writer not integrated. |
 | `.gz` | Planned | Standalone gzip writer not integrated. |
@@ -88,4 +90,4 @@ Status meanings:
 - ZIPFoundation: ZIP creation and ZIP-compatible archive operations.
 - `kmworks/libarchive-swift` 0.1.6: Swift wrapper and static Apple-platform LibArchive build. Its published Swift API supports listing and extraction, not archive creation, passwords, or progress callbacks. Its default artifact enables 7-Zip, CAB, CPIO, ISO9660, LHA, RAR/RAR5, TAR and ZIP readers, with gzip/compress/UU/RPM filters; optional bzip2, xz, zstd and lz4 filters are disabled.
 
-A format being present in upstream libarchive or another desktop tool does not make it available in this iOS build. The app status is limited to the exact integrated package and enabled features.
+A format being present in upstream libarchive or another desktop tool does not make it available in this iOS build. The app status is limited to the exact integrated package and enabled features. The Xbox Toolbox separately supports XISO extraction (including ISO images inside ZIP files and batch input), `$SystemUpdate` filtering, disc information inspection, ZAR create/verify/extract, hashes, hex inspection, IPS/BPS/UPS patching, file split/join, ZIP extraction and a saved-files browser. STFS parsing is intentionally not included.

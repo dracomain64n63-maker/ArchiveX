@@ -8,9 +8,13 @@ All file processing happens on the iPhone. GitHub Actions only builds and packag
 - `ArchiveFileImporter`: iOS Files picker, security-scoped access and coordinated copy into private app storage.
 - `FileAnalyzer`: signature checks for common archive/package/image headers, extension mismatch handling and capability lookup.
 - `FormatCatalog`: the single source of truth for extraction and creation capability labels.
-- `ArchiveService`: the only layer that invokes archive engines.
-- ZIPFoundation: ZIP creation.
-- LibArchive Swift (`kmworks/libarchive-swift`): metadata listing and extraction for the formats enabled in its bundled iOS artifact.
+- `ArchiveService`: routes ordinary archives to LibArchive, Xbox XDVDFS/XISO images to the dedicated disc reader, and ZIP-wrapped disc-image batches through a temporary staging directory.
+- `XDVDFSReader`: bounds-checked, read-only Xbox/Xbox 360 disc filesystem reader, with raw/rebuilt and known XGD/GLOBAL partition probing, file listing, safe extraction and `default.xex` execution-ID inspection.
+- ZIPFoundation: ZIP creation and ZIP-compatible operations.
+- LibArchive Swift (`kmworks/libarchive-swift`): metadata listing and extraction for the formats enabled in its bundled iOS artifact, including 7z and read-only RAR4/RAR5 support.
+- `ZarArchiveService`: Unbox-compatible ZArchive creation, SHA-256 verification and extraction using 64 KiB Zstandard blocks through `libzstd`.
+- `FileToolsService`: streaming CRC32/MD5/SHA-1/SHA-256, a bounded hex viewer, IPS/BPS/UPS patch validation/application and split/join operations.
+- `ToolsView`: Toolbox UI for Xbox discs, ZAR, file utilities and saved files.
 - `FileLibrary`: background processing and Recent activity state.
 
 ## Runtime safety
@@ -25,7 +29,7 @@ All file processing happens on the iPhone. GitHub Actions only builds and packag
 
 ## Current engine boundaries
 
-The LibArchive Swift wrapper provides listing and extraction. Its public Swift API does not provide archive writing, password/passphrase input, progress callbacks, or cancellation. ZIPFoundation is therefore retained as the only writer in this build.
+The LibArchive Swift wrapper provides listing and extraction. Its public Swift API does not provide archive writing, password/passphrase input, progress callbacks, or cancellation. ZIPFoundation remains the ZIP writer; the separate native ZAR writer is only for the ZArchive format.
 
 The bundled LibArchive artifact enables only its documented readers and filters. Disabled filters are not treated as supported merely because upstream libarchive has code for them. The full operation matrix is in `FORMAT_SUPPORT.md`.
 
@@ -43,4 +47,4 @@ Before an additional engine is marked Available:
 
 ## RAR and protected console formats
 
-RAR extraction and RAR creation are separate capabilities. The integrated LibArchive reader is read-only; no RAR writer is included. PlayStation, Xbox and Nintendo package formats are not general-purpose archives. This build does not claim to decrypt, resign or bypass protection on console content.
+RAR extraction and RAR creation are separate capabilities. The integrated LibArchive reader is read-only; no RAR writer is included. STFS parsing and STFS package browsing are deliberately excluded from this app build. PlayStation, Xbox and Nintendo package formats are not general-purpose archives. This build does not claim to decrypt, resign or bypass protection on console content.
