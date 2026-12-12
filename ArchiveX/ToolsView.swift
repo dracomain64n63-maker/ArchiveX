@@ -266,7 +266,7 @@ private struct XboxDiscInfoToolView: View {
                     ForEach(info.entries) { entry in
                         HStack(spacing: 8) {
                             Image(systemName: entry.isDirectory ? "folder" : "doc")
-                                .foregroundStyle(entry.isDirectory ? .tint : .secondary)
+                                .foregroundStyle(entry.isDirectory ? Color.accentColor : Color.secondary)
                             Text(entry.path).lineLimit(1)
                             Spacer(minLength: 4)
                             if !entry.isDirectory {
@@ -655,8 +655,12 @@ private struct SplitJoinToolView: View {
         isWorking = true
         Task {
             do {
+                // Read SwiftUI state and resolve the destination on the main actor
+                // before entering the detached background task.
+                let chunkSizeMiB = chunkSize
+                let outputDirectory = try ToolStorage.directory("Tools")
                 let result = try await Task.detached(priority: .userInitiated) {
-                    try SplitJoinService.split(splitSource, chunkSizeMiB: chunkSize, into: ToolStorage.directory("Tools"))
+                    try SplitJoinService.split(splitSource, chunkSizeMiB: chunkSizeMiB, into: outputDirectory)
                 }.value
                 outputs = result
                 status = "Created \(result.count) part(s). Keep all parts together to reassemble the original file."
