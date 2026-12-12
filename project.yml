@@ -23,6 +23,9 @@ packages:
   LibArchive:
     url: https://github.com/kmworks/libarchive-swift.git
     from: 0.1.6
+  zstd:
+    url: https://github.com/facebook/zstd.git
+    from: 1.5.7
 targets:
   ArchiveX:
     type: application
@@ -41,6 +44,8 @@ targets:
         product: ZIPFoundation
       - package: LibArchive
         product: LibArchive
+      - package: zstd
+        product: libzstd
   ArchiveXTests:
     type: bundle.unit-test
     platform: iOS

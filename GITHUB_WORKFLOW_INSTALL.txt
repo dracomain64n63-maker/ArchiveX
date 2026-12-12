@@ -8,6 +8,6 @@ ArchiveX GitHub Actions workflow setup
 
 The source ZIP stores this file at `github/workflows/build.yml` (without the leading dot) so it is visible in the iPhone Files app. GitHub requires the leading dot in the actual repository path.
 
-The workflow resolves ZIPFoundation and LibArchive Swift dependencies, runs the unit tests, builds the iOS app and uploads `ArchiveX-unsigned-IPA` as an artifact.
+The workflow resolves ZIPFoundation, LibArchive and Zstandard Swift dependencies, runs the unit tests, builds the iOS app and uploads `ArchiveX-unsigned-IPA` as an artifact.
 
 The workflow also runs scripts/restore_app_icon.sh and scripts/offline_audit.sh, so the repository root must contain the `scripts` folder (including AppIcon-1024.png.b64) and `Assets.xcassets/AppIcon.appiconset`.
