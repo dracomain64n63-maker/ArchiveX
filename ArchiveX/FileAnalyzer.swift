@@ -3,12 +3,16 @@ import Foundation
 struct FileAnalyzer {
     static func analyze(_ url: URL) -> AnalyzedFile {
         let filename = url.lastPathComponent.lowercased()
-        let ext = (filename.hasSuffix(".tar.gz") || filename.hasSuffix(".tgz")) ? ".tgz" : "." + url.pathExtension.lowercased()
+        let ext = (filename.hasSuffix(".tar.gz") || filename.hasSuffix(".tgz")) ? ".tgz" :
+            (url.pathExtension.lowercased() == "xiso" ? ".iso" : "." + url.pathExtension.lowercased())
         let extensionCapability = FormatCatalog.capability(for: ext)
-        let headerFormat = identifyHeader(url)
+        let zarRecognized = ext == ".zar" && ZarArchiveReader.recognizes(url)
+        let headerFormat = zarRecognized ? ".zar" : identifyHeader(url)
         let compatibleContainerSignature = (ext == ".jar" && headerFormat == ".zip") || (ext == ".tgz" && headerFormat == ".gz")
         let detected = (compatibleContainerSignature ? ext : headerFormat) ?? ext
-        let resolved = FormatCatalog.capability(for: detected) ?? extensionCapability
+        let zarCapability = FormatCapability(ext: ".zar", extraction: .available, compression: .available,
+                                              notes: "ZAR archives are integrity-checked and extracted locally using the bundled Zstandard engine.")
+        let resolved = FormatCatalog.capability(for: detected) ?? (zarRecognized ? zarCapability : extensionCapability)
         var notes: [String] = []
 
         if let headerFormat, headerFormat.caseInsensitiveCompare(ext) != .orderedSame, !compatibleContainerSignature {
@@ -94,6 +98,10 @@ struct FileAnalyzer {
            let footer = bytes(at: end - 512, count: 4), String(bytes: footer, encoding: .ascii) == "koly" {
             return ".dmg"
         }
+
+        // Xbox XDVDFS/XISO uses its own volume descriptor, not ISO9660's PVD.
+        // Probe known raw/rebuilt and retail partition locations before ISO9660.
+        if XDVDFSReader.recognizes(url) { return ".iso" }
 
         // ISO9660 Primary Volume Descriptor signature at sector 16 + byte 1.
         if let iso = bytes(at: 16 * 2048 + 1, count: 5), String(bytes: iso, encoding: .ascii) == "CD001" { return ".iso" }

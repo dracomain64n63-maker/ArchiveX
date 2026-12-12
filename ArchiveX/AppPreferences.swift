@@ -6,6 +6,8 @@ final class AppPreferences: ObservableObject {
     @Published var compactLayout: Bool { didSet { defaults.set(compactLayout, forKey: "compactLayout") } }
     @Published var hapticsEnabled: Bool { didSet { defaults.set(hapticsEnabled, forKey: "hapticsEnabled") } }
     @Published var showFileDetails: Bool { didSet { defaults.set(showFileDetails, forKey: "showFileDetails") } }
+    @Published var zarCompressionLevel: Int { didSet { defaults.set(zarCompressionLevel, forKey: "zarCompressionLevel") } }
+    @Published var keepScreenAwake: Bool { didSet { defaults.set(keepScreenAwake, forKey: "keepScreenAwake") } }
     @Published private var red: Double { didSet { defaults.set(red, forKey: "accentRed") } }
     @Published private var green: Double { didSet { defaults.set(green, forKey: "accentGreen") } }
     @Published private var blue: Double { didSet { defaults.set(blue, forKey: "accentBlue") } }
@@ -18,6 +20,8 @@ final class AppPreferences: ObservableObject {
         compactLayout = defaults.object(forKey: "compactLayout") as? Bool ?? false
         hapticsEnabled = defaults.object(forKey: "hapticsEnabled") as? Bool ?? true
         showFileDetails = defaults.object(forKey: "showFileDetails") as? Bool ?? true
+        zarCompressionLevel = min(19, max(1, defaults.object(forKey: "zarCompressionLevel") as? Int ?? 6))
+        keepScreenAwake = defaults.object(forKey: "keepScreenAwake") as? Bool ?? false
         red = defaults.object(forKey: "accentRed") as? Double ?? 0.20
         green = defaults.object(forKey: "accentGreen") as? Double ?? 0.48
         blue = defaults.object(forKey: "accentBlue") as? Double ?? 0.96
@@ -56,6 +60,8 @@ final class AppPreferences: ObservableObject {
         compactLayout = false
         hapticsEnabled = true
         showFileDetails = true
+        zarCompressionLevel = 6
+        keepScreenAwake = false
     }
 }
 

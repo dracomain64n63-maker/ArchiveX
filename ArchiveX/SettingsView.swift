@@ -50,6 +50,21 @@ struct SettingsView: View {
                 Section("Behavior") {
                     Toggle("Haptic feedback", isOn: $preferences.hapticsEnabled)
                     Toggle("Show detailed file analysis", isOn: $preferences.showFileDetails)
+                    Toggle("Keep screen awake", isOn: $preferences.keepScreenAwake)
+                }
+
+                Section("ZAR compression") {
+                    HStack {
+                        Text("Compression level")
+                        Spacer()
+                        Text("\(preferences.zarCompressionLevel)").monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    Slider(value: Binding(
+                        get: { Double(preferences.zarCompressionLevel) },
+                        set: { preferences.zarCompressionLevel = Int($0.rounded()) }
+                    ), in: 1...19, step: 1)
+                    Text("Higher levels may create smaller archives but take longer. The default is 6.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
 
                 Section("Offline & Privacy") {

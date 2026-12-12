@@ -32,11 +32,29 @@ struct ArchiveService {
     // intentionally narrower than the catalog: recognition never implies support.
     private let readableExtensions: Set<String> = [
         "zip", "7z", "tar", "tgz", "tar.gz", "cab", "cpio", "iso",
-        "lha", "lzh", "rar", "deb", "rpm", "jar"
+        "lha", "lzh", "rar", "deb", "rpm", "jar", "xiso", "zar"
     ]
 
     func extract(from archiveURL: URL, to destinationURL: URL) throws {
         let ext = normalizedExtension(for: archiveURL)
+        if ext == "iso" || ext == "xiso", let xboxReader = try? XDVDFSReader(url: archiveURL) {
+            do {
+                try xboxReader.extract(to: destinationURL)
+                return
+            } catch {
+                try? fileManager.removeItem(at: destinationURL)
+                throw error
+            }
+        }
+        if ext == "zar" {
+            do {
+                try ZarArchiveService.extract(archiveURL, to: destinationURL)
+                return
+            } catch {
+                try? fileManager.removeItem(at: destinationURL)
+                throw error
+            }
+        }
         guard readableExtensions.contains(ext) else {
             throw ArchiveServiceError.unsupportedFormat(".\(ext)")
         }
@@ -63,6 +81,97 @@ struct ArchiveService {
             throw ArchiveServiceError.operationFailed(
                 "Extraction failed. The file may be damaged, encrypted, incomplete, or use a variant not supported by the bundled engine. Details: \(error.localizedDescription)"
             )
+        }
+    }
+
+
+    /// Extract one or more Xbox XISO images. ZIP files are opened in a temporary
+    /// staging folder and their contained .iso/.xiso files are processed without
+    /// changing the imported source archive.
+    func extractXboxImages(from sources: [URL], to outputDirectory: URL,
+                           skipSystemUpdate: Bool = false,
+                           progress: ((String, Int, Int) -> Void)? = nil) throws -> [URL] {
+        guard !sources.isEmpty else { throw ArchiveServiceError.invalidSelection }
+        try fileManager.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+        var outputs: [URL] = []
+
+        do {
+            for source in sources {
+                let ext = normalizedExtension(for: source)
+                var candidates: [URL] = []
+                var staging: URL?
+                if ext == "zip" {
+                    let temporary = fileManager.temporaryDirectory.appendingPathComponent("ArchiveX-XISO-\(UUID().uuidString)", isDirectory: true)
+                    staging = temporary
+                    do {
+                        try fileManager.createDirectory(at: temporary, withIntermediateDirectories: true)
+                        try ArchiveReader().extract(source, to: temporary, options: [.safeWrites], permissionMode: .normalized)
+                    } catch {
+                        try? fileManager.removeItem(at: temporary)
+                        throw ArchiveServiceError.operationFailed("Could not open the ZIP containing the disc image: \(error.localizedDescription)")
+                    }
+                    candidates = try regularFiles(under: temporary).filter {
+                        ["iso", "xiso"].contains($0.pathExtension.lowercased())
+                    }
+                } else if ext == "iso" || ext == "xiso" {
+                    candidates = [source]
+                } else {
+                    throw ArchiveServiceError.unsupportedFormat(".\(ext)")
+                }
+                defer { if let staging { try? fileManager.removeItem(at: staging) } }
+
+                let recognized = candidates.filter { XDVDFSReader.recognizes($0) }
+                guard !recognized.isEmpty else {
+                    throw ArchiveServiceError.operationFailed("No Xbox XDVDFS/XISO image was found in \(source.lastPathComponent). Standard ISO9660 images are not Xbox game-disc images.")
+                }
+
+                for (index, image) in recognized.enumerated() {
+                    let base = image.deletingPathExtension().lastPathComponent
+                    let safeBase = base.replacingOccurrences(of: "/", with: "_")
+                        .replacingOccurrences(of: "\\", with: "_")
+                        .replacingOccurrences(of: ":", with: "_")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    let safeName = ["", ".", ".."].contains(safeBase) ? "Xbox Disc" : safeBase
+                    let folderName = recognized.count == 1 ? safeName : "\(safeName)-\(index + 1)"
+                    let destination = uniqueDirectory(outputDirectory.appendingPathComponent(folderName, isDirectory: true))
+                    do {
+                        let reader = try XDVDFSReader(url: image)
+                        try reader.extract(to: destination, skipSystemUpdate: skipSystemUpdate) { current, total, path in
+                            progress?(image.lastPathComponent + " — " + path, current, total)
+                        }
+                        outputs.append(destination)
+                    } catch {
+                        try? fileManager.removeItem(at: destination)
+                        throw error
+                    }
+                }
+            }
+        } catch {
+            for output in outputs { try? fileManager.removeItem(at: output) }
+            throw error
+        }
+        return outputs
+    }
+
+    private func regularFiles(under root: URL) throws -> [URL] {
+        guard let enumerator = fileManager.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey], options: []) else {
+            return []
+        }
+        var urls: [URL] = []
+        for case let url as URL in enumerator {
+            let values = try url.resourceValues(forKeys: [.isRegularFileKey])
+            if values.isRegularFile == true { urls.append(url) }
+        }
+        return urls
+    }
+
+    private func uniqueDirectory(_ proposed: URL) -> URL {
+        guard fileManager.fileExists(atPath: proposed.path) else { return proposed }
+        var index = 2
+        while true {
+            let candidate = proposed.deletingLastPathComponent().appendingPathComponent("\(proposed.lastPathComponent)-\(index)", isDirectory: true)
+            if !fileManager.fileExists(atPath: candidate.path) { return candidate }
+            index += 1
         }
     }
 

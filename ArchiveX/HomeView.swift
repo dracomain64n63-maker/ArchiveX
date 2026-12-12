@@ -46,6 +46,25 @@ struct HomeView: View {
                         }
                     }
 
+                    NavigationLink {
+                        ToolsView()
+                    } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: "wrench.and.screwdriver.fill").font(.system(size: 26, weight: .medium))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Toolbox").font(.headline)
+                                Text("Xbox disc tools, ZAR, hashes, patches and more")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                        }
+                        .padding(16)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .archiveGlass()
+
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Recent activity").font(.title3.bold())
                         if library.recentItems.isEmpty {

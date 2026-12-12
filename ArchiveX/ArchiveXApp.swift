@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @main
 struct ArchiveXApp: App {
@@ -12,6 +13,10 @@ struct ArchiveXApp: App {
                 .environmentObject(library)
                 .preferredColorScheme(preferences.colorScheme)
                 .tint(preferences.accentColor)
+                .onAppear { UIApplication.shared.isIdleTimerDisabled = preferences.keepScreenAwake }
+                .onChange(of: preferences.keepScreenAwake) { _, enabled in
+                    UIApplication.shared.isIdleTimerDisabled = enabled
+                }
         }
     }
 }
